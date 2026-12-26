@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'IPTV Player',
+  title: 'SkyGlass TV',
   description: 'Lettore multimediale per le tue playlist: gestione dispositivi e Web Player.',
 }
 

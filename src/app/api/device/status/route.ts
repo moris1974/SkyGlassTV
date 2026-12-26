@@ -4,7 +4,7 @@ import { db } from '@/lib/supabase'
 
 export const GET = route(async (req) => {
   const q = new URL(req.url).searchParams
-  const device = await authDevice(req, { device_id: q.get('device_id'), pin: q.get('pin') })
+  const device = await authDevice(req, { mac_address: q.get('mac_address'), device_key: q.get('device_key') })
   const { id, ...info } = device
   if (device.status === 'expired') return { ...info, sources: [], proxy_token: null }
 

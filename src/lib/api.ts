@@ -1,3 +1,4 @@
+import { formatMac, isMac } from './mac.ts'
 import { db } from './supabase'
 
 export class ApiError extends Error {
@@ -5,7 +6,7 @@ export class ApiError extends Error {
 }
 
 export type Device = {
-  id: string; device_id: string; virtual_mac: string; platform: string
+  id: string; virtual_mac: string; platform: string
   status: 'trial' | 'active' | 'expired'; trial_ends_at: string; parental_pin: string
 }
 
@@ -39,16 +40,17 @@ export async function readJson(req: Request): Promise<Record<string, unknown>> {
 // Su Vercel x-forwarded-for è impostato dalla piattaforma; su altri host va verificato.
 export const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
 
-/** Credenziali dagli header X-Device-Id / X-Device-Pin, oppure dai valori passati. */
-export async function authDevice(req: Request, fallback: { device_id?: unknown; pin?: unknown } = {}): Promise<Device> {
-  const id = req.headers.get('x-device-id') ?? fallback.device_id
-  const pin = req.headers.get('x-device-pin') ?? fallback.pin
-  if (typeof id !== 'string' || typeof pin !== 'string' || id.length > 12 || pin.length > 6)
-    throw new ApiError(401, 'Credenziali mancanti')
+/** Credenziali dagli header X-Device-Mac / X-Device-Key, oppure dai valori passati. */
+export async function authDevice(req: Request, fallback: { mac_address?: unknown; device_key?: unknown } = {}): Promise<Device> {
+  const rawMac = req.headers.get('x-device-mac') ?? fallback.mac_address
+  const key = req.headers.get('x-device-key') ?? fallback.device_key
+  const mac = typeof rawMac === 'string' && rawMac.length <= 17 ? formatMac(rawMac) : ''
+  if (!isMac(mac) || typeof key !== 'string' || !/^\d{4,6}$/.test(key))
+    throw new ApiError(401, 'Mac Address o Device Key non validi')
 
-  const res = unwrap(await db().rpc('auth_device', { p_device_id: id.toUpperCase(), p_pin: pin, p_ip: clientIp(req) }))
+  const res = unwrap(await db().rpc('auth_device', { p_mac: mac, p_key: key, p_ip: clientIp(req) }))
   if (res.error === 'locked') throw new ApiError(429, 'Troppi tentativi, riprova più tardi')
-  if (res.error) throw new ApiError(401, 'Device ID o PIN errati')
+  if (res.error) throw new ApiError(401, 'Mac Address o Device Key errati')
 
   const device = res.device as Device
   if (device.status === 'trial' && new Date(device.trial_ends_at) < new Date()) device.status = 'expired'

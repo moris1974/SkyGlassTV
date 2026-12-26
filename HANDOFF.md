@@ -1,0 +1,49 @@
+# HANDOFF — SkyGlass TV (ecosistema IPTV Android + Web)
+
+Ultimo aggiornamento: 26/12/2026. L'utente scrive in italiano.
+
+## Goal
+Lettore IPTV BYOC (vuoto, nessun contenuto incluso): web app Next.js su Vercel + app Android nativa, un backend Supabase.
+
+Fasi: 1) backend e API (fatta) · 2) home e `/manage` (fatta) · 3) parser M3U/Xtream/Stalker + Web Player `/player` con `hls.js`, EPG, ricerca globale, preferiti, "continua a guardare", PiP, multi-playlist, parental control, nascondi categorie · 4) app Android: Kotlin, Compose (`androidx.tv.material3`), Media3, touch e D-Pad, pairing con polling, PiP. Stripe è solo predisposto nella specifica.
+
+Vincoli dell'utente:
+- Login con **Mac Address** (`00:1A:79:XX:XX:XX`) + **Device Key** numerica di 4-6 cifre.
+- Nome: **SkyGlass TV**, provvisorio per le prove (l'alternativa discussa è "GlassTv"). Grafica in stile Shamel.tv: sfondo scuro bordeaux/viola → blu notte con rete di onde, card bianca, pulsante Login `#2538F5`, card DOWNLOAD separata. Logo e sfondo sono originali.
+
+## Current Progress
+Progetto in `iptv-ecosystem/web` (Next.js 16, TypeScript, Tailwind 4). Istruzioni in `web/README.md`.
+- API: `src/app/api/device/{register,status,source}`, `api/sync`, `api/proxy`.
+- Librerie: `src/lib/{api,supabase,proxy-core,mac}.ts`.
+- Pagine: `src/app/{page.tsx,ui.tsx}`, `manage/page.tsx`, `player/page.tsx` (segnaposto).
+- DB: `supabase/schema.sql` (database nuovo), `supabase/migrazione-mac-key.sql` (database con lo schema precedente).
+- La colonna `devices.pin` contiene la Device Key. `devices.device_id` è solo interno.
+- Auth: header `X-Device-Mac` e `X-Device-Key`.
+
+Stato esterno: l'utente ha confermato la registrazione di un dispositivo su Supabase con la versione della Fase 1. Non ha confermato di aver eseguito la migrazione, fatto il push su GitHub o il deploy della versione MAC + Key.
+
+## What Worked
+- `npm test` (unit), `npx tsc --noEmit`, `npx next build`.
+- Test API e UI (Playwright + Chrome) con Postgres 16 locale e un adattatore che imita PostgREST. Gli script stavano in `/tmp/e2e`, fuori dal progetto: vanno ricreati se spariti.
+- Per provare il proxy senza indebolire il blocco degli IP interni: `ip addr add <IP pubblico>/32 dev lo` e server di prova su quell'IP.
+
+## What Didn't Work
+- PostgREST non scaricabile in ambiente cloud (GitHub, Docker Hub e Maven bloccati; non presente in apt).
+- L'adattatore dava 500 (`syntax error at or near ":"`) su `select('device_key:pin')` finché non ha tradotto gli alias. Era un limite dell'adattatore, non dell'app.
+
+## Open Decisions and Risks
+- Mai provato dall'agente su Supabase reale né su Vercel.
+- Sync Android ↔ Web: i dati sono per dispositivo, quindi il Web Player deve accedere con MAC + Key dell'app Android. Proposto, non confermato.
+- La home registra il browser come dispositivo e salva MAC + Key in `localStorage`. La Fase 3 deve permettere l'accesso con un altro dispositivo.
+- Il MAC non è segreto: chi lo conosce può provocare il blocco temporaneo (10 errori/ora).
+- Video via proxy Vercel: consumo di banda e limite di 300 s per richiesta. Provare prima il collegamento diretto; per uso intenso serve un server dedicato. Il piano Hobby risulta solo non commerciale (da verificare).
+- Password Xtream in chiaro nel database. Reinstallare dà una nuova prova gratuita.
+- **Prima di pubblicare** cambiare nome: "SkyGlass TV" somiglia al marchio Sky Glass di Sky. Si cambia in `ui.tsx` (`BRAND`) e `layout.tsx` (`title`). "GlassTv" non è stato controllato come marchio.
+- Le chiavi `skyglass-device` e `skyglass-session` nel browser hanno ancora il vecchio nome: invisibili all'utente; rinominare `skyglass-device` farebbe perdere il codice già salvato.
+- `NEXT_PUBLIC_APK_URL` vuota: DOWNLOAD disattivato.
+
+## Next Steps
+1. Utente: se il database è della versione precedente, eseguire solo `migrazione-mac-key.sql`; poi push di `web/` (Vercel Root Directory `web`; env `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PROXY_SECRET`).
+2. Provare in produzione: home → `/manage` → login → aggiunta ed eliminazione di una sorgente.
+3. Confermare la scelta sulla sincronizzazione.
+4. Fase 3: parser, poi `/player`.

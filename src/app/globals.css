@@ -1,13 +1,15 @@
 @import 'tailwindcss';
 
-:root { color-scheme: dark; }
-body { @apply min-h-dvh bg-slate-950 text-slate-100 antialiased; }
-
-@layer components {
-  .card { @apply rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6; }
-  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-amber-400 px-5 font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60; }
-  .btn-ghost { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-700 px-4 font-medium hover:bg-slate-800 disabled:opacity-60; }
-  .field { @apply mt-1 block min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base placeholder:text-slate-600; }
+body {
+  @apply min-h-dvh text-white antialiased;
+  background: #0a1033 linear-gradient(115deg, #5c0a1e 0%, #47104a 35%, #171650 65%, #070b26 100%) fixed;
 }
 
-:focus-visible { outline: 2px solid var(--color-amber-300); outline-offset: 2px; }
+@layer components {
+  .card { @apply rounded-2xl bg-white p-6 text-slate-900 shadow-2xl sm:p-8; }
+  .btn { @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-[#2538F5] px-6 font-semibold text-white hover:bg-[#1b2bd0] disabled:cursor-wait disabled:opacity-60; }
+  .btn-ghost { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-4 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60; }
+  .field { @apply mt-1 block min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 placeholder:text-slate-400; }
+}
+
+:focus-visible { outline: 2px solid #2538F5; outline-offset: 2px; }

@@ -51,23 +51,23 @@ ALTER TABLE sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_sync ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rate_hits ENABLE ROW LEVEL SECURITY;
 
--- Login con blocco anti brute-force: un PIN a 4 cifre ha solo 10.000 combinazioni.
-CREATE FUNCTION auth_device(p_device_id TEXT, p_pin TEXT, p_ip TEXT) RETURNS JSONB
+-- Login con MAC + Device Key e blocco anti brute-force (il MAC non è segreto: protegge la chiave).
+CREATE FUNCTION auth_device(p_mac TEXT, p_key TEXT, p_ip TEXT) RETURNS JSONB
 LANGUAGE plpgsql AS $$
 DECLARE d devices;
 BEGIN
-    PERFORM pg_advisory_xact_lock(hashtext(p_device_id));  -- niente tentativi paralleli
+    PERFORM pg_advisory_xact_lock(hashtext(p_mac));  -- niente tentativi paralleli
     DELETE FROM rate_hits WHERE at < NOW() - INTERVAL '1 day';
-    IF (SELECT count(*) FROM rate_hits WHERE key = 'dev:' || p_device_id AND at > NOW() - INTERVAL '1 hour') >= 10
+    IF (SELECT count(*) FROM rate_hits WHERE key = 'mac:' || p_mac AND at > NOW() - INTERVAL '1 hour') >= 10
        OR (SELECT count(*) FROM rate_hits WHERE key = 'ip:' || p_ip AND at > NOW() - INTERVAL '1 hour') >= 30 THEN
         RETURN jsonb_build_object('error', 'locked');
     END IF;
-    SELECT * INTO d FROM devices WHERE device_id = p_device_id AND pin = p_pin;
+    SELECT * INTO d FROM devices WHERE virtual_mac = p_mac AND pin = p_key;  -- la colonna pin contiene la Device Key
     IF NOT FOUND THEN
-        INSERT INTO rate_hits(key) VALUES ('dev:' || p_device_id), ('ip:' || p_ip);
+        INSERT INTO rate_hits(key) VALUES ('mac:' || p_mac), ('ip:' || p_ip);
         RETURN jsonb_build_object('error', 'invalid');
     END IF;
-    RETURN jsonb_build_object('device', to_jsonb(d) - 'pin');
+    RETURN jsonb_build_object('device', to_jsonb(d) - 'pin' - 'device_id');
 END $$;
 
 CREATE FUNCTION hit_limit(p_key TEXT, p_max INT) RETURNS BOOLEAN

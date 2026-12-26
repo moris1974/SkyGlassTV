@@ -1,20 +1,22 @@
 'use client'
 
 import Link from 'next/link'
+import { formatMac } from '@/lib/mac'
+import { Logo, Shell } from '../ui'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
-type Creds = { device_id: string; pin: string }
+type Creds = { mac_address: string; device_key: string }
 type SourceType = 'm3u' | 'xtream' | 'stalker'
 type Source = {
   id: string; name: string; source_type: SourceType; is_default: boolean
   m3u_url: string | null; epg_url: string | null; server_url: string | null; username: string | null
 }
 type Status = {
-  device_id: string; virtual_mac: string; platform: string
+  virtual_mac: string; platform: string
   status: 'trial' | 'active' | 'expired'; trial_ends_at: string; sources: Source[]
 }
 
-const KEY = 'iptv-creds' // sessionStorage: il PIN sparisce chiudendo la scheda
+const KEY = 'skyglass-session' // sessionStorage: la Device Key sparisce chiudendo la scheda
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message) }
@@ -23,7 +25,7 @@ class HttpError extends Error {
 async function api(path: string, creds: Creds, init: RequestInit = {}) {
   const res = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', 'X-Device-Id': creds.device_id, 'X-Device-Pin': creds.pin },
+    headers: { 'Content-Type': 'application/json', 'X-Device-Mac': creds.mac_address, 'X-Device-Key': creds.device_key },
   }).catch(() => { throw new HttpError(0, 'Connessione non riuscita. Controlla la rete e riprova.') })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new HttpError(res.status, body.error ?? `Errore ${res.status}`)
@@ -64,78 +66,80 @@ export default function Manage() {
   function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const raw = String(f.get('device_id')).toUpperCase().replace(/[^A-Z0-9]/g, '')
-    run({ device_id: `${raw.slice(0, 4)}-${raw.slice(4, 8)}`, pin: String(f.get('pin')) })
+    run({ mac_address: String(f.get('mac_address')), device_key: String(f.get('device_key')) })
   }
 
-  const alert = error && <p role="alert" className="rounded-xl border border-red-800 bg-red-950 px-4 py-3 text-red-200">{error}</p>
+  const alert = error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
 
   if (!creds || !data) return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-4 py-10">
-      <Link href="/" className="text-sm text-slate-400 hover:text-slate-200">← Home</Link>
+    <Shell>
       <form onSubmit={login} className="card space-y-4">
-        <h1 className="text-2xl font-bold">Gestione dispositivo</h1>
-        <p className="text-sm text-slate-400">Inserisci il codice e il PIN mostrati sullo schermo del tuo dispositivo.</p>
-        <label className="block text-sm font-medium">Device ID
-          <input name="device_id" required maxLength={9} pattern="[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" placeholder="XXXX-XXXX"
-            autoCapitalize="characters" autoComplete="off" spellCheck={false} className="field font-mono uppercase tracking-widest" />
+        <Logo />
+        <h1 className="text-center text-2xl font-bold">Manage Playlists</h1>
+        <label className="block text-sm font-medium text-slate-600">Mac Address
+          {/* shortcut: correggendo a metà campo il cursore salta in fondo */}
+          <input name="mac_address" required pattern="([0-9A-F]{2}:){5}[0-9A-F]{2}" title="12 cifre esadecimali"
+            onChange={(e) => { e.target.value = formatMac(e.target.value) }} placeholder="AA:BB:CC:DD:EE:FF"
+            autoCapitalize="characters" autoComplete="off" spellCheck={false} className="field font-mono" />
         </label>
-        <label className="block text-sm font-medium">PIN
-          <input name="pin" type="password" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
-            autoComplete="off" placeholder="••••" className="field font-mono tracking-widest" />
+        <label className="block text-sm font-medium text-slate-600">Device Key
+          <input name="device_key" type="password" required inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6}
+            title="Da 4 a 6 cifre" autoComplete="off" placeholder="Numeric key" className="field font-mono" />
         </label>
         {alert}
-        <button className="btn w-full" disabled={busy}>{busy ? 'Accesso…' : 'Accedi'}</button>
+        <button className="btn w-full" disabled={busy}>{busy ? 'Accesso…' : 'Login'}</button>
+        <Link href="/" className="block text-center text-sm text-slate-500 hover:underline">Non hai un codice? Vai alla home</Link>
       </form>
-    </main>
+    </Shell>
   )
 
   const expired = data.status === 'expired'
   const badge = {
-    trial: ['Periodo di prova', 'bg-sky-950 text-sky-300'],
-    active: ['Licenza attiva', 'bg-emerald-950 text-emerald-300'],
-    expired: ['Licenza scaduta', 'bg-red-950 text-red-300'],
+    trial: ['Periodo di prova', 'bg-blue-100 text-blue-800'],
+    active: ['Licenza attiva', 'bg-emerald-100 text-emerald-800'],
+    expired: ['Licenza scaduta', 'bg-red-100 text-red-800'],
   }[data.status]
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+    <Shell wide>
+    <div className="card space-y-6">
+      <Logo />
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Il tuo dispositivo</h1>
+        <h1 className="text-2xl font-bold">Manage Playlists</h1>
         <button onClick={logout} className="btn-ghost">Esci</button>
       </header>
 
-      <section className="card">
+      <section>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${badge[1]}`}>{badge[0]}</span>
         {data.status === 'trial' && (
-          <p className="mt-3 text-sm text-slate-400">La prova termina il {new Date(data.trial_ends_at).toLocaleDateString('it-IT', { dateStyle: 'long' })}.</p>
+          <p className="mt-3 text-sm text-slate-500">La prova termina il {new Date(data.trial_ends_at).toLocaleDateString('it-IT', { dateStyle: 'long' })}.</p>
         )}
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div><dt className="text-sm text-slate-400">Device ID</dt><dd className="font-mono text-lg">{data.device_id}</dd></div>
-          <div><dt className="text-sm text-slate-400">MAC virtuale</dt><dd className="select-all font-mono text-lg">{data.virtual_mac}</dd></div>
+        <dl className="mt-4">
+          <div><dt className="text-sm text-slate-500">Mac Address</dt><dd className="select-all font-mono text-lg">{data.virtual_mac}</dd></div>
         </dl>
       </section>
 
       {alert}
 
       {expired ? (
-        <p className="card text-slate-300">La licenza è scaduta: le sorgenti restano salvate, ma non si possono vedere né modificare finché non viene riattivata.</p>
+        <p className="border-t border-slate-200 pt-6 text-slate-700">La licenza è scaduta: le sorgenti restano salvate, ma non si possono vedere né modificare finché non viene riattivata.</p>
       ) : (
         <>
-          <section className="card">
+          <section className="border-t border-slate-200 pt-6">
             <h2 className="text-lg font-semibold">Sorgenti ({data.sources.length})</h2>
-            {data.sources.length === 0 && <p className="mt-2 text-slate-400">Nessuna sorgente. Aggiungi la prima qui sotto.</p>}
-            <ul className="mt-2 divide-y divide-slate-800">
+            {data.sources.length === 0 && <p className="mt-2 text-slate-500">Nessuna sorgente. Aggiungi la prima qui sotto.</p>}
+            <ul className="mt-2 divide-y divide-slate-200">
               {data.sources.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium break-words">{s.name}
-                      {s.is_default && <span className="ml-2 rounded bg-amber-400/15 px-2 py-0.5 text-xs text-amber-300">Predefinita</span>}
+                      {s.is_default && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Predefinita</span>}
                     </p>
-                    <p className="truncate text-sm text-slate-400">
+                    <p className="truncate text-sm text-slate-500">
                       {LABELS[s.source_type]} · {hostOf(s.m3u_url ?? s.server_url)}{s.username && ` · ${s.username}`}{s.epg_url && ' · con EPG'}
                     </p>
                   </div>
-                  <button className="btn-ghost text-red-300" disabled={busy} aria-label={`Elimina ${s.name}`}
+                  <button className="btn-ghost text-red-700" disabled={busy} aria-label={`Elimina ${s.name}`}
                     onClick={() => confirm(`Eliminare "${s.name}"? Si perdono anche i suoi preferiti e i progressi.`)
                       && run(creds, () => api(`/api/device/source?id=${s.id}`, creds, { method: 'DELETE' }))}>
                     Elimina
@@ -149,7 +153,8 @@ export default function Manage() {
             onAdd={(values) => run(creds, () => api('/api/device/source', creds, { method: 'POST', body: JSON.stringify({ ...creds, ...values }) }))} />
         </>
       )}
-    </main>
+    </div>
+    </Shell>
   )
 }
 
@@ -182,12 +187,12 @@ function AddSource({ mac, busy, onAdd }: { mac: string; busy: boolean; onAdd: (v
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4">
+    <form onSubmit={submit} className="space-y-4 border-t border-slate-200 pt-6">
       <h2 className="text-lg font-semibold">Aggiungi sorgente</h2>
       <fieldset className="grid gap-2 sm:grid-cols-3">
         <legend className="sr-only">Tipo di sorgente</legend>
         {(Object.keys(LABELS) as SourceType[]).map((t) => (
-          <label key={t} className="btn-ghost has-checked:border-amber-400 has-checked:text-amber-300 has-focus-visible:outline-2 has-focus-visible:outline-amber-300">
+          <label key={t} className="btn-ghost has-checked:border-[#2538F5] has-checked:bg-[#2538F5] has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#2538F5]">
             <input type="radio" name="kind" value={t} checked={type === t} onChange={() => setType(t)} className="sr-only" />
             {LABELS[t]}
           </label>
@@ -210,12 +215,12 @@ function AddSource({ mac, busy, onAdd }: { mac: string; busy: boolean; onAdd: (v
         </>}
         {type === 'stalker' && <>
           <Field label="URL del portale" name="server_url" type="url" placeholder="http://esempio.com/stalker_portal/c/" />
-          <p className="rounded-xl bg-slate-950 px-4 py-3 text-sm text-slate-300">
+          <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
             Comunica al tuo fornitore questo MAC: <strong className="select-all font-mono">{mac}</strong>
           </p>
         </>}
         <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="is_default" className="size-5 accent-amber-400" /> Usa come sorgente predefinita
+          <input type="checkbox" name="is_default" className="size-5 accent-[#2538F5]" /> Usa come sorgente predefinita
         </label>
       </div>
 
