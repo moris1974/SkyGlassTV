@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { formatMac } from '@/lib/mac'
-import { Logo, Shell } from '../ui'
+import { Logo, Shell, TvIcon } from '../ui'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
 type Creds = { mac_address: string; device_key: string }
@@ -73,9 +73,9 @@ export default function Manage() {
 
   if (!creds || !data) return (
     <Shell>
-      <form onSubmit={login} className="card space-y-4">
+      <form onSubmit={login} className="card space-y-3">
         <Logo />
-        <h1 className="text-center text-2xl font-bold">Manage Playlists</h1>
+        <h1 className="text-center text-xl font-bold">Manage Playlists</h1>
         <label className="block text-sm font-medium text-slate-600">Mac Address
           {/* shortcut: correggendo a metà campo il cursore salta in fondo */}
           <input name="mac_address" required pattern="([0-9A-F]{2}:){5}[0-9A-F]{2}" title="12 cifre esadecimali"
@@ -102,40 +102,41 @@ export default function Manage() {
 
   return (
     <Shell wide>
-    <div className="card space-y-6">
-      <Logo />
+    <div className="card space-y-3">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Manage Playlists</h1>
+        <h1 className="flex items-center gap-2 text-xl font-bold"><TvIcon className="h-7 w-8" />Manage Playlists</h1>
         <button onClick={logout} className="btn-ghost">Esci</button>
       </header>
 
-      <section>
+      <section className="flex flex-wrap items-center justify-between gap-2">
+        <div>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${badge[1]}`}>{badge[0]}</span>
         {data.status === 'trial' && (
-          <p className="mt-3 text-sm text-slate-500">La prova termina il {new Date(data.trial_ends_at).toLocaleDateString('it-IT', { dateStyle: 'long' })}.</p>
+          <p className="mt-1 text-xs text-slate-500">La prova termina il {new Date(data.trial_ends_at).toLocaleDateString('it-IT', { dateStyle: 'long' })}.</p>
         )}
-        <dl className="mt-4">
-          <div><dt className="text-sm text-slate-500">Mac Address</dt><dd className="select-all font-mono text-lg">{data.virtual_mac}</dd></div>
+        </div>
+        <dl>
+          <div><dt className="text-xs text-slate-500">Mac Address</dt><dd className="select-all font-mono">{data.virtual_mac}</dd></div>
         </dl>
       </section>
 
       {alert}
 
       {expired ? (
-        <p className="border-t border-slate-200 pt-6 text-slate-700">La licenza è scaduta: le sorgenti restano salvate, ma non si possono vedere né modificare finché non viene riattivata.</p>
+        <p className="border-t border-slate-200 pt-3 text-slate-700">La licenza è scaduta: le sorgenti restano salvate, ma non si possono vedere né modificare finché non viene riattivata.</p>
       ) : (
         <>
-          <section className="border-t border-slate-200 pt-6">
-            <h2 className="text-lg font-semibold">Sorgenti ({data.sources.length})</h2>
-            {data.sources.length === 0 && <p className="mt-2 text-slate-500">Nessuna sorgente. Aggiungi la prima qui sotto.</p>}
-            <ul className="mt-2 divide-y divide-slate-200">
+          <section className="border-t border-slate-200 pt-3">
+            <h2 className="font-semibold">Sorgenti ({data.sources.length})</h2>
+            {data.sources.length === 0 && <p className="mt-1 text-sm text-slate-500">Nessuna sorgente. Aggiungi la prima qui sotto.</p>}
+            <ul className="mt-1 max-h-28 divide-y divide-slate-200 overflow-y-auto">
               {data.sources.map((s) => (
-                <li key={s.id} className="flex items-center gap-3 py-3">
+                <li key={s.id} className="flex items-center gap-3 py-1">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium break-words">{s.name}
+                    <p className="text-sm font-medium break-words">{s.name}
                       {s.is_default && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-800">Predefinita</span>}
                     </p>
-                    <p className="truncate text-sm text-slate-500">
+                    <p className="truncate text-xs text-slate-500">
                       {LABELS[s.source_type]} · {hostOf(s.m3u_url ?? s.server_url)}{s.username && ` · ${s.username}`}{s.epg_url && ' · con EPG'}
                     </p>
                   </div>
@@ -187,12 +188,12 @@ function AddSource({ mac, busy, onAdd }: { mac: string; busy: boolean; onAdd: (v
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 border-t border-slate-200 pt-6">
-      <h2 className="text-lg font-semibold">Aggiungi sorgente</h2>
-      <fieldset className="grid gap-2 sm:grid-cols-3">
+    <form onSubmit={submit} className="space-y-3 border-t border-slate-200 pt-3">
+      <h2 className="font-semibold">Aggiungi sorgente</h2>
+      <fieldset className="grid grid-cols-3 gap-2">
         <legend className="sr-only">Tipo di sorgente</legend>
         {(Object.keys(LABELS) as SourceType[]).map((t) => (
-          <label key={t} className="btn-ghost has-checked:border-[#2538F5] has-checked:bg-[#2538F5] has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#2538F5]">
+          <label key={t} className="btn-ghost text-center leading-tight has-checked:border-[#2538F5] has-checked:bg-[#2538F5] has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#2538F5]">
             <input type="radio" name="kind" value={t} checked={type === t} onChange={() => setType(t)} className="sr-only" />
             {LABELS[t]}
           </label>
@@ -200,31 +201,31 @@ function AddSource({ mac, busy, onAdd }: { mac: string; busy: boolean; onAdd: (v
       </fieldset>
 
       {/* key: cambiando tipo i campi ripartono vuoti */}
-      <div key={type} className="space-y-4">
+      <div key={type} className="grid gap-2 sm:grid-cols-2">
         <Field label="Nome" name="name" placeholder="Lista Casa" maxLength={100} />
         {type === 'm3u' && <>
           <Field label="URL playlist M3U / M3U8" name="m3u_url" type="url" placeholder="http://esempio.com/lista.m3u" />
-          <Field label="URL guida TV XMLTV (facoltativo)" name="epg_url" type="url" placeholder="http://esempio.com/epg.xml" required={false} />
+          <Field label="Guida TV XMLTV (facoltativa)" name="epg_url" type="url" placeholder="http://esempio.com/epg.xml" required={false} />
         </>}
         {type === 'xtream' && <>
           <Field label="Server URL" name="server_url" type="url" placeholder="http://esempio.com:8080" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Username" name="username" maxLength={200} />
-            <Field label="Password" name="password" type="password" maxLength={200} />
-          </div>
+          <Field label="Username" name="username" maxLength={200} />
+          <Field label="Password" name="password" type="password" maxLength={200} />
         </>}
         {type === 'stalker' && <>
           <Field label="URL del portale" name="server_url" type="url" placeholder="http://esempio.com/stalker_portal/c/" />
-          <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          <p className="rounded-lg bg-slate-100 px-3 py-2 sm:col-span-2 text-sm text-slate-700">
             Comunica al tuo fornitore questo MAC: <strong className="select-all font-mono">{mac}</strong>
           </p>
         </>}
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="is_default" className="size-5 accent-[#2538F5]" /> Usa come sorgente predefinita
-        </label>
       </div>
 
-      <button className="btn w-full sm:w-auto" disabled={busy}>{busy ? 'Salvataggio…' : 'Aggiungi sorgente'}</button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="is_default" className="size-4 accent-[#2538F5]" /> Predefinita
+        </label>
+        <button className="btn" disabled={busy}>{busy ? 'Salvataggio…' : 'Aggiungi sorgente'}</button>
+      </div>
     </form>
   )
 }

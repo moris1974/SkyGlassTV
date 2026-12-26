@@ -22,6 +22,8 @@ Progetto in `iptv-ecosystem/web` (Next.js 16, TypeScript, Tailwind 4). Istruzion
 
 Stato esterno: l'utente ha confermato la registrazione di un dispositivo su Supabase con la versione della Fase 1. Non ha confermato di aver eseguito la migrazione, fatto il push su GitHub o il deploy della versione MAC + Key.
 
+Ultimo ritocco: layout compatto (login e dashboard entrano in 1366×650; la card Download compare solo fuori dalla dashboard). Il portale della versione precedente è online e funzionante su Vercel + Supabase (confermato dall'utente).
+
 ## What Worked
 - `npm test` (unit), `npx tsc --noEmit`, `npx next build`.
 - Test API e UI (Playwright + Chrome) con Postgres 16 locale e un adattatore che imita PostgREST. Gli script stavano in `/tmp/e2e`, fuori dal progetto: vanno ricreati se spariti.
@@ -32,7 +34,7 @@ Stato esterno: l'utente ha confermato la registrazione di un dispositivo su Supa
 - L'adattatore dava 500 (`syntax error at or near ":"`) su `select('device_key:pin')` finché non ha tradotto gli alias. Era un limite dell'adattatore, non dell'app.
 
 ## Open Decisions and Risks
-- Mai provato dall'agente su Supabase reale né su Vercel.
+- Il layout compatto è provato solo in locale.
 - Sync Android ↔ Web: i dati sono per dispositivo, quindi il Web Player deve accedere con MAC + Key dell'app Android. Proposto, non confermato.
 - La home registra il browser come dispositivo e salva MAC + Key in `localStorage`. La Fase 3 deve permettere l'accesso con un altro dispositivo.
 - Il MAC non è segreto: chi lo conosce può provocare il blocco temporaneo (10 errori/ora).
@@ -43,7 +45,7 @@ Stato esterno: l'utente ha confermato la registrazione di un dispositivo su Supa
 - `NEXT_PUBLIC_APK_URL` vuota: DOWNLOAD disattivato.
 
 ## Next Steps
-1. Utente: se il database è della versione precedente, eseguire solo `migrazione-mac-key.sql`; poi push di `web/` (Vercel Root Directory `web`; env `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PROXY_SECRET`).
+1. Utente: push di `web/` con il layout compatto (nessuna modifica al database).
 2. Provare in produzione: home → `/manage` → login → aggiunta ed eliminazione di una sorgente.
 3. Confermare la scelta sulla sincronizzazione.
 4. Fase 3: parser, poi `/player`.
