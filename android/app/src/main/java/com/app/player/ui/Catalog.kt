@@ -45,6 +45,8 @@ import com.app.player.MainActivity
 import com.app.player.data.Api
 import com.app.player.data.Category
 import com.app.player.data.Item
+import com.app.player.data.MAG_AGENT
+import com.app.player.data.PLAYER_AGENT
 import com.app.player.data.Source
 import com.app.player.data.SyncRow
 import com.app.player.data.provider
@@ -161,6 +163,7 @@ fun CatalogScreen(
     if (current != null) {
         PlayerScreen(
             activity, current, streamUrl,
+            agent = if (sources.find { it.id == current.sourceId }?.type == "stalker") MAG_AGENT else PLAYER_AGENT,
             start = if (current.item.kind == "live") 0 else find("progress", current)?.progress ?: 0,
             epg = { providers.getValue(current.sourceId).epg(current.item) },
             onProgress = { at, duration ->

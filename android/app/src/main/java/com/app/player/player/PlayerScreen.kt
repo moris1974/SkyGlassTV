@@ -38,7 +38,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.app.player.MainActivity
 import com.app.player.data.Programme
-import com.app.player.data.USER_AGENT
 import com.app.player.ui.Chip
 import com.app.player.ui.Entry
 import com.app.player.ui.io
@@ -51,7 +50,7 @@ import kotlinx.coroutines.delay
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(
-    activity: MainActivity, entry: Entry, url: String, start: Int,
+    activity: MainActivity, entry: Entry, url: String, agent: String, start: Int,
     epg: () -> List<Programme>, onProgress: (Int, Int) -> Unit, onClose: () -> Unit,
 ) {
     val live = entry.item.kind == "live"
@@ -61,7 +60,7 @@ fun PlayerScreen(
     val report by rememberUpdatedState(onProgress)
 
     val player = remember(url) {
-        val http = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT).setAllowCrossProtocolRedirects(true)
+        val http = DefaultHttpDataSource.Factory().setUserAgent(agent).setAllowCrossProtocolRedirects(true)
         ExoPlayer.Builder(activity).setMediaSourceFactory(DefaultMediaSourceFactory(activity).setDataSourceFactory(http)).build()
     }
 

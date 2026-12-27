@@ -21,6 +21,7 @@ class StalkerProvider(private val portal: String, private val mac: String) : Pro
         val portalHost = URL(url).host
         val text = open("$url?$params&JsHttpRequest=1-xml", { target ->
             if (target.host != portalHost) emptyMap() else buildMap {
+                put("User-Agent", MAG_AGENT)
                 put("Cookie", "mac=${enc(mac)}; stb_lang=en; timezone=Europe%2FRome")
                 put("X-User-Agent", "Model: MAG250; Link: WiFi")
                 put("Referer", "${target.protocol}://${target.authority}/c/")

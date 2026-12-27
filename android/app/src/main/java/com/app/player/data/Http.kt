@@ -6,7 +6,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-const val USER_AGENT = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
+// Fuori dai portali Stalker molti fornitori rifiutano chi si presenta come decoder MAG.
+const val PLAYER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
+const val MAG_AGENT = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
 
 class HttpError(val status: Int, message: String) : IOException(message)
 
@@ -23,7 +25,7 @@ fun open(
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.requestMethod = method
-        c.setRequestProperty("User-Agent", USER_AGENT)
+        c.setRequestProperty("User-Agent", PLAYER_AGENT)
         headersFor(target).forEach { (k, v) -> c.setRequestProperty(k, v) }
         if (body != null) {
             c.doOutput = true
@@ -37,7 +39,7 @@ fun open(
         }
         if (code >= 400) {
             val error = c.errorStream?.use { it.readBytes().decodeToString() }.orEmpty()
-            throw HttpError(code, Regex("\"error\":\"([^\"]*)\"").find(error)?.groupValues?.get(1) ?: "Errore $code")
+            throw HttpError(code, Regex("\"error\":\"([^\"]*)\"").find(error)?.groupValues?.get(1) ?: "Il server ha rifiutato la richiesta (errore $code)")
         }
         return c.inputStream
     }
