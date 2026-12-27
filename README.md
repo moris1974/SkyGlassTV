@@ -1,4 +1,4 @@
-# IPTV Web + API (Fasi 1-2)
+# IPTV Web + API (Fasi 1-3)
 
 ## Avvio
 1. Supabase, nel SQL Editor: database nuovo → `supabase/schema.sql`; database creato con la versione precedente → solo `supabase/migrazione-mac-key.sql`.
@@ -21,3 +21,6 @@ Autenticazione: header `X-Device-Mac` e `X-Device-Key` (status accetta anche la 
 
 ## Sincronizzazione Android <-> Web
 I dati sono legati al dispositivo: il Web Player deve accedere con Mac Address + Device Key dell'app Android, non registrarne uno nuovo.
+
+## Web Player (`/player`)
+Accesso con Mac Address + Device Key. Prova prima il collegamento diretto, poi il proxy. MKV, AVI e TS grezzo in genere non sono riproducibili nel browser.

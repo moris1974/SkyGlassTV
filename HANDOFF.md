@@ -24,6 +24,10 @@ Stato esterno: l'utente ha confermato la registrazione di un dispositivo su Supa
 
 Ultimo ritocco: layout compatto (login e dashboard entrano in 1366×650; la card Download compare solo fuori dalla dashboard). Il portale della versione precedente è online e funzionante su Vercel + Supabase (confermato dall'utente).
 
+Fase 3 (Web Player) scritta: `web/src/app/player/{page,video}.tsx`, `src/app/session.tsx` (login condiviso con `/manage`), `src/lib/parsers/{types,m3u,xtream,stalker,xmltv}.ts`, `src/lib/candidates.ts`. Il proxy serve le richieste `bytes=N-` a blocchi di 8 MB. Provata in Chrome con un server IPTV finto (`/tmp/e2e`): tutte e tre le sorgenti, live/film/serie, EPG, ricerca globale, preferiti, ripresa, film da 40 MB attraverso il proxy.
+
+Non fatti: PIN parentale e categorie nascoste.
+
 ## What Worked
 - `npm test` (unit), `npx tsc --noEmit`, `npx next build`.
 - Test API e UI (Playwright + Chrome) con Postgres 16 locale e un adattatore che imita PostgREST. Gli script stavano in `/tmp/e2e`, fuori dal progetto: vanno ricreati se spariti.
@@ -45,7 +49,7 @@ Ultimo ritocco: layout compatto (login e dashboard entrano in 1366×650; la card
 - `NEXT_PUBLIC_APK_URL` vuota: DOWNLOAD disattivato.
 
 ## Next Steps
-1. Utente: push di `web/` con il layout compatto (nessuna modifica al database).
-2. Provare in produzione: home → `/manage` → login → aggiunta ed eliminazione di una sorgente.
-3. Confermare la scelta sulla sincronizzazione.
-4. Fase 3: parser, poi `/player`.
+1. Utente: push di `web/` (nessuna modifica al database) e prova di `/player` con le sue sorgenti reali.
+2. Correggere ciò che i provider reali fanno in modo diverso (soprattutto Stalker e flussi TS).
+3. PIN parentale e categorie nascoste.
+4. Fase 4: app Android.

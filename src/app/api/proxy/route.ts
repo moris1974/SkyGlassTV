@@ -9,6 +9,7 @@ export const maxDuration = 300
 
 const UA = 'Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3'
 const UUID = /^[0-9a-f-]{36}$/i
+const CHUNK = 8 * 1024 * 1024
 
 // GET /api/proxy?url=...&t=<proxy_token>[&source_id=<sorgente stalker>]
 export const GET = route(async (req) => {
@@ -36,7 +37,9 @@ export const GET = route(async (req) => {
   const headersFor = (url: URL) => {
     const h: Record<string, string> = { 'User-Agent': UA, 'Accept-Encoding': 'identity' }
     const range = req.headers.get('range')
-    if (range) h.Range = range
+    // "bytes=N-" vorrebbe tutto il film e supererebbe la durata massima: si serve a pezzi, il browser richiede il resto.
+    const open = range?.match(/^bytes=(\d+)-$/)
+    if (range) h.Range = open ? `bytes=${open[1]}-${Number(open[1]) + CHUNK - 1}` : range
     if (portal && url.host === portal.host) {
       h.Cookie = `mac=${encodeURIComponent(portal.mac)}; stb_lang=en; timezone=Europe%2FRome`
       h['X-User-Agent'] = 'Model: MAG250; Link: WiFi'
@@ -77,7 +80,7 @@ export const GET = route(async (req) => {
         body = rewriteHls(body, url, (u) => `/api/proxy?url=${encodeURIComponent(u)}${extra}`)
       }
       headers.delete('content-length')
-      return new Response(body, { status, headers })
+      return new Response(new Blob([body]).stream(), { status, headers }) // in streaming: le liste superano il limite di Vercel
     }
   }
 
