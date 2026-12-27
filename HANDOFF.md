@@ -28,6 +28,10 @@ Fase 3 (Web Player) scritta: `web/src/app/player/{page,video}.tsx`, `src/app/ses
 
 Non fatti: PIN parentale e categorie nascoste.
 
+Fase 4 (app Android) scritta in `android/` (un solo modulo; `data/` Kotlin puro, `ui/`, `player/`). APK compilato da `.github/workflows/android.yml`; serve la variabile GitHub `API_URL`. **L'interfaccia e il player Android non sono mai stati compilati né eseguiti** (l'SDK non è raggiungibile dall'ambiente cloud). `data/` è compilata con il Kotlin 2.0.21 di Gradle e provata contro il server finto: ID identici al web, sync e le tre sorgenti OK.
+
+Scelte diverse dalla specifica: un'unica interfaccia adattiva con bordo di focus (niente `androidx.tv.material3`), SharedPreferences al posto di Room, chiave di firma di prova nel repository.
+
 ## What Worked
 - `npm test` (unit), `npx tsc --noEmit`, `npx next build`.
 - Test API e UI (Playwright + Chrome) con Postgres 16 locale e un adattatore che imita PostgREST. Gli script stavano in `/tmp/e2e`, fuori dal progetto: vanno ricreati se spariti.
@@ -49,7 +53,7 @@ Non fatti: PIN parentale e categorie nascoste.
 - `NEXT_PUBLIC_APK_URL` vuota: DOWNLOAD disattivato.
 
 ## Next Steps
-1. Utente: push di `web/` (nessuna modifica al database) e prova di `/player` con le sue sorgenti reali.
-2. Correggere ciò che i provider reali fanno in modo diverso (soprattutto Stalker e flussi TS).
-3. PIN parentale e categorie nascoste.
-4. Fase 4: app Android.
+1. Utente: copiare `android/` e `.github/` nel repository, creare la variabile `API_URL`, push, leggere l'esito in Actions.
+2. Correggere gli eventuali errori di compilazione, poi provare l'APK su telefono e TV.
+3. PIN parentale e categorie nascoste (web e Android).
+4. Pubblicare l'APK e impostare `NEXT_PUBLIC_APK_URL`; chiave di firma privata prima di distribuire.
