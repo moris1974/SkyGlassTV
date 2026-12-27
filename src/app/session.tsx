@@ -2,7 +2,7 @@
 
 // Login e chiamate API condivisi da /manage e /player.
 import Link from 'next/link'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { formatMac } from '@/lib/mac'
 import { Logo, Shell } from './ui'
 
@@ -62,7 +62,8 @@ export function useSession() {
     } finally { setBusy(false) }
   }, [])
 
-  useEffect(() => { const saved = store.get(); if (saved) run(saved) }, [run])
+  // Arrivando dal QR dell'app vale il codice nell'indirizzo, non la sessione già aperta.
+  useEffect(() => { const saved = location.hash.startsWith('#mac=') ? null : store.get(); if (saved) run(saved) }, [run])
 
   return { creds, data, error, busy, run, logout }
 }
@@ -71,14 +72,26 @@ export const Alert = ({ error }: { error: string }) =>
   error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null
 
 export function Login({ title, error, busy, onLogin }: { title: string; error: string; busy: boolean; onLogin: (c: Creds) => void }) {
+  const form = useRef<HTMLFormElement>(null)
+
+  // Solo precompilazione: l'accesso lo conferma l'utente, così un link altrui non lo fa entrare di nascosto.
+  useEffect(() => {
+    const hash = new URLSearchParams(location.hash.slice(1))
+    const fields = form.current?.elements
+    if (!fields || !hash.get('mac')) return
+    ;(fields.namedItem('mac_address') as HTMLInputElement).value = formatMac(hash.get('mac')!)
+    ;(fields.namedItem('device_key') as HTMLInputElement).value = (hash.get('key') ?? '').replace(/\D/g, '').slice(0, 6)
+  }, [])
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    history.replaceState(null, '', location.pathname) // la chiave non resta nella barra degli indirizzi
     const f = new FormData(e.currentTarget)
     onLogin({ mac_address: String(f.get('mac_address')), device_key: String(f.get('device_key')) })
   }
   return (
     <Shell>
-      <form onSubmit={submit} className="card space-y-3">
+      <form ref={form} onSubmit={submit} className="card space-y-3">
         <Logo />
         <h1 className="text-center text-xl font-bold">{title}</h1>
         <label className="block text-sm font-medium text-slate-600">Mac Address
