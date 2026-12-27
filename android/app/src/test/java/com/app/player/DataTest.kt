@@ -1,5 +1,6 @@
 package com.app.player
 
+import com.app.player.data.daysLeft
 import com.app.player.data.endpoints
 import com.app.player.data.hash
 import com.app.player.data.jsString
@@ -36,6 +37,14 @@ http://h/series/u/p/4.mp4""".lineSequence(),
         val p = parseXmltv(xml.byteInputStream(), now).getValue("r1").single()
         assertEquals("Tg & Meteo", p.title)
         assertEquals(now, p.start)
+    }
+
+    @Test fun giorniDiProva() {
+        val now = 1798315200000L // 2026-12-26T20:00:00Z
+        assertEquals(1, daysLeft("2026-12-27T10:00:00.123456+00:00", now))
+        assertEquals(7, daysLeft("2027-01-02T20:00:00+00:00", now))
+        assertEquals(0, daysLeft("2026-12-01T00:00:00+00:00", now))
+        assertEquals(null, daysLeft("", now))
     }
 
     @Test fun portaleStalker() =

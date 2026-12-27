@@ -1,5 +1,8 @@
 package com.app.player.data
 
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -7,7 +10,14 @@ data class Source(
     val id: String, val name: String, val type: String, val m3uUrl: String, val epgUrl: String,
     val serverUrl: String, val username: String, val password: String, val isDefault: Boolean,
 )
-data class Status(val status: String, val sources: List<Source>)
+data class Status(val status: String, val sources: List<Source>, val trialEndsAt: String = "")
+
+/** Giorni di prova rimasti, arrotondati per eccesso. La data del server è in UTC. */
+fun daysLeft(trialEndsAt: String, now: Long = System.currentTimeMillis()): Int? {
+    val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    val end = runCatching { format.parse(trialEndsAt)!!.time }.getOrNull() ?: return null
+    return ((end - now + 86_399_999) / 86_400_000).toInt().coerceAtLeast(0)
+}
 data class SyncRow(
     val sourceId: String, val type: String, val itemId: String, val title: String, val logo: String, val kind: String,
     val progress: Int = 0, val duration: Int = 0,
@@ -34,7 +44,12 @@ class Api(private val base: String, val mac: String = "", val key: String = "") 
                 it.str("id"), it.str("name"), it.str("source_type"), it.str("m3u_url"), it.str("epg_url"),
                 it.str("server_url"), it.str("username"), it.str("password"), it.optBoolean("is_default"),
             )
-        })
+        }, r.str("trial_ends_at"))
+    }
+
+    /** `fields`: name, source_type e i campi del tipo scelto. */
+    fun addSource(fields: Map<String, String>) {
+        call("/api/device/source", "POST", JSONObject(fields))
     }
 
     fun syncRows(): List<SyncRow> = call("/api/sync").optJSONArray("items").objects().map {

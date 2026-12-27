@@ -14,7 +14,8 @@ android {
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.1"
         // Indirizzo del sito Vercel, passato con -PapiUrl=...
-        buildConfigField("String", "API_URL", "\"${providers.gradleProperty("apiUrl").getOrElse("")}\"")
+        val site = providers.gradleProperty("apiUrl").getOrElse("").trim().removeSuffix("/")
+        buildConfigField("String", "API_URL", "\"${if (site.isEmpty() || "://" in site) site else "https://$site"}\"")
     }
     // shortcut: chiave di prova nel repository, così gli aggiornamenti si installano sopra senza perdere il codice.
     // Prima di distribuire l'app serve una chiave privata vera.
@@ -39,6 +40,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.google.zxing:core:3.5.3") // QR code
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // org.json di Android nei test sul computer
 }

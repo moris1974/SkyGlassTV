@@ -63,7 +63,7 @@ private val saver = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 @Composable
 fun CatalogScreen(
-    activity: MainActivity, api: Api, mac: String, sources: List<Source>, onShowCode: () -> Unit, onRefresh: () -> Unit,
+    activity: MainActivity, api: Api, mac: String, sources: List<Source>, onShowCode: () -> Unit, onRefresh: () -> Unit, onAddPlaylist: () -> Unit,
 ) {
     val providers = remember(sources) { sources.associate { it.id to provider(it, mac) } }
     var sourceId by remember { mutableStateOf((sources.find { it.isDefault } ?: sources.first()).id) }
@@ -210,6 +210,7 @@ fun CatalogScreen(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(sources) { s -> Chip(s.name, s.id == sourceId) { sourceId = s.id; reset() } }
             item { Chip("🔍 Cerca", query.isNotEmpty()) { searchDialog = true } }
+            item { Chip("+ Playlist") { onAddPlaylist() } }
             item { Chip("Aggiorna") { onRefresh() } }
             item { Chip("Il mio codice") { onShowCode() } }
         }
