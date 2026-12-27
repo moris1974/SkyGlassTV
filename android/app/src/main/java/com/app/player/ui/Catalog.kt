@@ -63,11 +63,12 @@ private val saver = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 @Composable
 fun CatalogScreen(
-    activity: MainActivity, api: Api, mac: String, sources: List<Source>, onShowCode: () -> Unit, onRefresh: () -> Unit, onAddPlaylist: () -> Unit,
+    activity: MainActivity, api: Api, mac: String, sources: List<Source>, startTab: String, startSource: String, onSource: (String) -> Unit, onHome: () -> Unit,
+    onRefresh: () -> Unit, onAddPlaylist: () -> Unit,
 ) {
     val providers = remember(sources) { sources.associate { it.id to provider(it, mac) } }
-    var sourceId by remember { mutableStateOf((sources.find { it.isDefault } ?: sources.first()).id) }
-    var tab by remember { mutableStateOf("live") }
+    var sourceId by remember { mutableStateOf(startSource) }
+    var tab by remember { mutableStateOf(startTab) }
     var categories by remember { mutableStateOf(listOf<Category>()) }
     var category by remember { mutableStateOf("") }
     var page by remember { mutableIntStateOf(1) }
@@ -174,6 +175,7 @@ fun CatalogScreen(
         return
     }
 
+    BackHandler(onBack = onHome)
     BackHandler(enabled = series != null || query.isNotEmpty()) { if (series != null) { series = null; list = emptyList() } else reset() }
 
     val shown = if (saved && query.isEmpty() && series == null) {
@@ -208,15 +210,16 @@ fun CatalogScreen(
         Arrangement.spacedBy(8.dp),
     ) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sources) { s -> Chip(s.name, s.id == sourceId) { sourceId = s.id; reset() } }
+            item { Chip("🏠 Home") { onHome() } }
+            items(sources) { s -> Chip(s.name, s.id == sourceId) { sourceId = s.id; onSource(s.id); reset() } }
             item { Chip("🔍 Cerca", query.isNotEmpty()) { searchDialog = true } }
             item { Chip("+ Playlist") { onAddPlaylist() } }
             item { Chip("Aggiorna") { onRefresh() } }
-            item { Chip("Il mio codice") { onShowCode() } }
+            
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(TABS) { (id, label) ->
-                Chip(label, tab == id && query.isEmpty(), if (id == "live") Modifier.focusRequester(firstTab) else Modifier) { tab = id; reset() }
+                Chip(label, tab == id && query.isEmpty(), if (id == startTab) Modifier.focusRequester(firstTab) else Modifier) { tab = id; reset() }
             }
         }
         series?.let { Chip("← ${it.item.name}") { series = null; list = emptyList() } }

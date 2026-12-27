@@ -6,8 +6,8 @@
     <!-- cleartext: molti fornitori IPTV usano solo http -->
     <application
         android:label="SkyGlass TV"
-        android:icon="@drawable/ic_launcher"
-        android:banner="@drawable/banner"
+        android:icon="@mipmap/icona"
+        android:banner="@drawable/banner_tv"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false"
         android:largeHeap="true"

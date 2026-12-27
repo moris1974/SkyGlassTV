@@ -32,6 +32,8 @@ fun App(activity: MainActivity) {
         var status by remember { mutableStateOf<Status?>(null) }
         var started by remember { mutableStateOf(false) } // premuto "Continua"
         var adding by remember { mutableStateOf(false) }
+        var section by remember { mutableStateOf<String?>(null) } // null = menu principale
+        var chosen by remember { mutableStateOf("") }
         var error by remember { mutableStateOf("") }
         var rejected by remember { mutableStateOf(false) }
         var attempt by remember { mutableIntStateOf(0) }
@@ -74,10 +76,25 @@ fun App(activity: MainActivity) {
             val reload = { status = null; attempt++; Unit }
             when {
                 adding -> AddSourceScreen(api, mac, onDone = { adding = false; started = true; reload() }, onCancel = { adding = false })
-                started && current != null && current.sources.isNotEmpty() -> CatalogScreen(
-                    activity, api, mac, current.sources,
-                    onShowCode = { started = false }, onRefresh = reload, onAddPlaylist = { adding = true },
-                )
+                started && current != null && current.sources.isNotEmpty() -> {
+                    val sources = current.sources
+                    val sourceId = (sources.find { it.id == chosen } ?: sources.find { it.isDefault } ?: sources.first()).id
+                    val open = section
+                    if (open == null) HomeScreen(
+                        sources, sourceId,
+                        expiry = when (current.status) {
+                            "trial" -> "La prova scade: ${current.trialEndsAt.take(10)}"
+                            "active" -> "Licenza attiva"
+                            else -> "Licenza scaduta"
+                        },
+                        onOpen = { section = it }, onSource = { chosen = it }, onAccount = { started = false },
+                        onAddPlaylist = { adding = true }, onReload = reload, onExit = { activity.finish() },
+                    ) else CatalogScreen(
+                        activity, api, mac, sources, startTab = open, startSource = sourceId,
+                        onSource = { chosen = it }, onHome = { section = null },
+                        onRefresh = reload, onAddPlaylist = { adding = true },
+                    )
+                }
                 else -> StartScreen(
                     site = BuildConfig.API_URL.trimEnd('/'), mac = mac, key = key,
                     expired = current?.status == "expired",
