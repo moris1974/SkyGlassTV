@@ -1,10 +1,13 @@
 package com.app.player.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -26,9 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -40,31 +46,55 @@ import com.app.player.BuildConfig
 import com.app.player.R
 import com.app.player.data.Source
 
-private val TileColor = Color(0x66C0203A)
+private val TileColor = Color(0x889B1B30)
+private val TileBorder = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
+private val TileShape = RoundedCornerShape(12.dp)
 
 @Composable
 private fun Tile(icon: String, label: String, modifier: Modifier, big: Boolean = false, onClick: () -> Unit) {
     Column(
-        modifier.selectable(onClick).background(TileColor),
-        Arrangement.Center, Alignment.CenterHorizontally,
+        modifier
+            .clip(TileShape)
+            .border(TileBorder, TileShape)
+            .selectable(onClick)
+            .background(TileColor)
+            .padding(8.dp),
+        Arrangement.Center,
+        Alignment.CenterHorizontally,
     ) {
-        Text(icon, fontSize = if (big) 110.sp else 52.sp)
-        Text(label, color = Color.White, fontSize = if (big) 22.sp else 15.sp)
+        Text(icon, fontSize = if (big) 68.sp else 34.sp)
+        Spacer(Modifier.height(if (big) 14.dp else 6.dp))
+        Text(
+            label,
+            color = Color.White,
+            fontSize = if (big) 20.sp else 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
 @Composable
 private fun SideButton(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.selectable(onClick).background(TileColor).padding(horizontal = 20.dp),
+        modifier
+            .clip(TileShape)
+            .border(TileBorder, TileShape)
+            .selectable(onClick)
+            .background(TileColor)
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(icon, color = Color.White, fontSize = 24.sp)
-        Text(label, Modifier.padding(start = 16.dp), color = Color.White)
+        Text(icon, color = Color.White, fontSize = 22.sp)
+        Text(
+            label,
+            Modifier.padding(start = 14.dp),
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
-/** Menu principale mostrato quando c'è almeno una playlist. */
 @Composable
 fun HomeScreen(
     sources: List<Source>, sourceId: String, expiry: String,
@@ -77,7 +107,6 @@ fun HomeScreen(
     LaunchedEffect(Unit) { runCatching { live.requestFocus() } }
     val screen = LocalConfiguration.current
     val wide = screen.screenWidthDp >= 780
-    // Il menu è disegnato per 800x480 dp: su tablet e TV si ingrandisce tutto in proporzione.
     val scale = minOf(screen.screenWidthDp / 800f, screen.screenHeightDp / 480f).coerceAtLeast(1f)
     val density = LocalDensity.current
     val gap = Arrangement.spacedBy(12.dp)
@@ -85,10 +114,15 @@ fun HomeScreen(
     CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
+            Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,
         ) {
-            Text(expiry, Modifier.fillMaxWidth(), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            Image(painterResource(R.drawable.icona_disegno), null, Modifier.size(96.dp))
+            Text(expiry, Modifier.fillMaxWidth(), color = Color.White, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Image(
+                painter = painterResource(R.drawable.icona_disegno),
+                contentDescription = "Logo",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(110.dp)
+            )
             Text(sources.find { it.id == sourceId }?.name.orEmpty(), color = Color.White, fontWeight = FontWeight.Bold)
 
             val liveTile: @Composable (Modifier) -> Unit = { Tile("📺", "TV dal vivo", it.focusRequester(live), big = true) { onOpen("live") } }
@@ -114,14 +148,14 @@ fun HomeScreen(
 
             if (wide) Row(horizontalArrangement = gap) {
                 liveTile(Modifier.width(240.dp).height(220.dp))
-                tiles(Modifier.width(130.dp).height(104.dp))
+                tiles(Modifier.width(134.dp).height(104.dp))
                 side(Modifier.width(220.dp).height(65.dp))
             } else {
                 liveTile(Modifier.width(272.dp).height(150.dp))
                 tiles(Modifier.width(130.dp).height(104.dp))
                 side(Modifier.width(272.dp).height(56.dp))
             }
-            Text("v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Color.LightGray, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text("v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Color.LightGray, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
 
