@@ -1,4 +1,4 @@
-package com.app.player
+package com.app.player.player
 
 import android.content.Context
 import android.content.Intent
