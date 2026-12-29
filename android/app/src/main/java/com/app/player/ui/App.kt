@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.app.player.player.AutoUpdater
 import com.app.player.BuildConfig
 import com.app.player.MainActivity
 import com.app.player.R
@@ -38,6 +37,7 @@ import com.app.player.data.Api
 import com.app.player.data.HttpError
 import com.app.player.data.Status
 import com.app.player.data.daysLeft
+import com.app.player.player.AutoUpdater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -211,3 +211,4 @@ fun App(activity: MainActivity) {
             }
         }
     }
+}
