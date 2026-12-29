@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.app.player.AutoUpdater
+import com.app.player.player.AutoUpdater
 import com.app.player.BuildConfig
 import com.app.player.MainActivity
 import com.app.player.R
