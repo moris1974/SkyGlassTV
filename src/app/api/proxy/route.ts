@@ -7,7 +7,8 @@ export const runtime = 'nodejs'
 // shortcut: i flussi continui (.ts, film interi) si interrompono allo scadere; per quelli serve un server dedicato.
 export const maxDuration = 300
 
-const UA = 'Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3'
+const UA_STALKER = 'Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3'
+const UA_PLAYER = 'IPTVSmartersPlayer'
 const UUID = /^[0-9a-f-]{36}$/i
 const CHUNK = 8 * 1024 * 1024
 
@@ -35,7 +36,11 @@ export const GET = route(async (req) => {
   }
 
   const headersFor = (url: URL) => {
-    const h: Record<string, string> = { 'User-Agent': UA, 'Accept-Encoding': 'identity' }
+        const h: Record<string, string> = {
+      'User-Agent': portal ? UA_STALKER : UA_PLAYER,
+      'Accept': '*/*',
+      'Accept-Encoding': 'identity',
+    }
     const range = req.headers.get('range')
     // "bytes=N-" vorrebbe tutto il film e supererebbe la durata massima: si serve a pezzi, il browser richiede il resto.
     const open = range?.match(/^bytes=(\d+)-$/)
