@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +30,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.player.BuildConfig
@@ -45,7 +48,7 @@ private fun Tile(icon: String, label: String, modifier: Modifier, big: Boolean =
         modifier.selectable(onClick).background(TileColor),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
-        Text(icon, fontSize = if (big) 80.sp else 36.sp)
+        Text(icon, fontSize = if (big) 110.sp else 52.sp)
         Text(label, color = Color.White, fontSize = if (big) 22.sp else 15.sp)
     }
 }
@@ -72,48 +75,54 @@ fun HomeScreen(
     var settings by remember { mutableStateOf(false) }
     val live = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { live.requestFocus() } }
-    val wide = LocalConfiguration.current.screenWidthDp >= 780
+    val screen = LocalConfiguration.current
+    val wide = screen.screenWidthDp >= 780
+    // Il menu è disegnato per 800x480 dp: su tablet e TV si ingrandisce tutto in proporzione.
+    val scale = minOf(screen.screenWidthDp / 800f, screen.screenHeightDp / 480f).coerceAtLeast(1f)
+    val density = LocalDensity.current
     val gap = Arrangement.spacedBy(12.dp)
 
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
-    ) {
-        Text(expiry, Modifier.fillMaxWidth(), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-        Image(painterResource(R.drawable.icona_disegno), null, Modifier.size(96.dp))
-        Text(sources.find { it.id == sourceId }?.name.orEmpty(), color = Color.White, fontWeight = FontWeight.Bold)
+    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
+        ) {
+            Text(expiry, Modifier.fillMaxWidth(), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Image(painterResource(R.drawable.icona_disegno), null, Modifier.size(96.dp))
+            Text(sources.find { it.id == sourceId }?.name.orEmpty(), color = Color.White, fontWeight = FontWeight.Bold)
 
-        val liveTile: @Composable (Modifier) -> Unit = { Tile("📺", "TV dal vivo", it.focusRequester(live), big = true) { onOpen("live") } }
-        val tiles: @Composable (Modifier) -> Unit = { size ->
-            Column(verticalArrangement = gap) {
-                Row(horizontalArrangement = gap) {
-                    Tile("🎬", "I film", size) { onOpen("vod") }
-                    Tile("🍿", "Le serie", size) { onOpen("series") }
-                }
-                Row(horizontalArrangement = gap) {
-                    Tile("👤", "Account", size) { onAccount() }
-                    Tile("🔁", "Cambia Playlist", size) { choosing = true }
+            val liveTile: @Composable (Modifier) -> Unit = { Tile("📺", "TV dal vivo", it.focusRequester(live), big = true) { onOpen("live") } }
+            val tiles: @Composable (Modifier) -> Unit = { size ->
+                Column(verticalArrangement = gap) {
+                    Row(horizontalArrangement = gap) {
+                        Tile("🎬", "I film", size) { onOpen("vod") }
+                        Tile("🍿", "Le serie", size) { onOpen("series") }
+                    }
+                    Row(horizontalArrangement = gap) {
+                        Tile("👤", "Account", size) { onAccount() }
+                        Tile("🔁", "Cambia Playlist", size) { choosing = true }
+                    }
                 }
             }
-        }
-        val side: @Composable (Modifier) -> Unit = { size ->
-            Column(verticalArrangement = gap) {
-                SideButton("⚙", "Impostazioni", size) { settings = true }
-                SideButton("↻", "Ricarica il portale", size) { onReload() }
-                SideButton("⏏", "Uscita", size) { onExit() }
+            val side: @Composable (Modifier) -> Unit = { size ->
+                Column(verticalArrangement = gap) {
+                    SideButton("⚙", "Impostazioni", size) { settings = true }
+                    SideButton("↻", "Ricarica il portale", size) { onReload() }
+                    SideButton("⏏", "Uscita", size) { onExit() }
+                }
             }
-        }
 
-        if (wide) Row(horizontalArrangement = gap) {
-            liveTile(Modifier.width(240.dp).height(220.dp))
-            tiles(Modifier.width(130.dp).height(104.dp))
-            side(Modifier.width(220.dp).height(65.dp))
-        } else {
-            liveTile(Modifier.width(272.dp).height(150.dp))
-            tiles(Modifier.width(130.dp).height(104.dp))
-            side(Modifier.width(272.dp).height(56.dp))
+            if (wide) Row(horizontalArrangement = gap) {
+                liveTile(Modifier.width(240.dp).height(220.dp))
+                tiles(Modifier.width(130.dp).height(104.dp))
+                side(Modifier.width(220.dp).height(65.dp))
+            } else {
+                liveTile(Modifier.width(272.dp).height(150.dp))
+                tiles(Modifier.width(130.dp).height(104.dp))
+                side(Modifier.width(272.dp).height(56.dp))
+            }
+            Text("v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Color.LightGray, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
-        Text("v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Color.LightGray, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 
     if (choosing) AlertDialog(
