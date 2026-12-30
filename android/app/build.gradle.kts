@@ -12,7 +12,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.1"
+        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}" // uguale al tag della release
         // Indirizzo del sito Vercel, passato con -PapiUrl=...
         val site = providers.gradleProperty("apiUrl").getOrElse("").trim().removeSuffix("/")
         buildConfigField("String", "API_URL", "\"${if (site.isEmpty() || "://" in site) site else "https://$site"}\"")
