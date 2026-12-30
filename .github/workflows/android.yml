@@ -9,7 +9,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      API_URL: ${{ vars.API_URL || 'https://skyglasstv.vercel.app' }}
+      API_URL: ${{ vars.API_URL || 'https://vercel.app' }}
       NEW_VERSION: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
@@ -17,10 +17,6 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
-      - name: Aggiorna versione APK
-        run: |
-          sed -i 's/versionName = "[^"]*"/versionName = "'"$NEW_VERSION"'"/g' android/app/build.gradle.kts
-          sed -i 's/versionCode = [0-9]*/versionCode = ${{ github.run_number }}/g' android/app/build.gradle.kts
       - run: gradle -p android testDebugUnitTest assembleDebug "-PapiUrl=$API_URL" --stacktrace
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk SkyGlassTV.apk
       - uses: actions/upload-artifact@v4
