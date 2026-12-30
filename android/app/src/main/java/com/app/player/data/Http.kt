@@ -6,17 +6,38 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-// Fuori dai portali Stalker molti fornitori rifiutano chi si presenta come decoder MAG.
-const val PLAYER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
+const val PLAYER_AGENT = "IPTVSmartersPlayer"
+const val BROWSER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+const val FFMPEG_AGENT = "Lavf/60.16.100"
 const val MAG_AGENT = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
 
 class HttpError(val status: Int, message: String) : IOException(message)
 
 fun enc(v: String): String = URLEncoder.encode(v, "UTF-8").replace("+", "%20")
 
-/** Richiesta con redirect seguiti a mano (anche da http a https). `headersFor` evita di passare segreti ad altri host. */
 fun open(
     url: String, headersFor: (URL) -> Map<String, String> = { emptyMap() }, method: String = "GET", body: String? = null,
+): InputStream {
+    val agents = listOf(PLAYER_AGENT, BROWSER_AGENT, FFMPEG_AGENT)
+    var lastError: HttpError? = null
+
+    for (ua in agents) {
+        try {
+            return openWithAgent(url, ua, headersFor, method, body)
+        } catch (e: HttpError) {
+            lastError = e
+            if (e.status != 403) throw e
+        }
+    }
+    throw lastError ?: IOException("Richiesta fallita")
+}
+
+private fun openWithAgent(
+    url: String,
+    defaultAgent: String,
+    headersFor: (URL) -> Map<String, String>,
+    method: String,
+    body: String?,
 ): InputStream {
     var target = URL(url)
     repeat(6) {
@@ -25,7 +46,9 @@ fun open(
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.requestMethod = method
-        c.setRequestProperty("User-Agent", PLAYER_AGENT)
+        c.setRequestProperty("User-Agent", defaultAgent)
+        c.setRequestProperty("Accept", "*/*")
+        c.setRequestProperty("Connection", "keep-alive")
         headersFor(target).forEach { (k, v) -> c.setRequestProperty(k, v) }
         if (body != null) {
             c.doOutput = true
