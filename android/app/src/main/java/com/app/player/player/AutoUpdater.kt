@@ -16,12 +16,17 @@ object AutoUpdater {
 
     suspend fun checkUpdate(currentVersion: String): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
-            val jsonStr = URL(GITHUB_API).readText()
-            val json = JSONObject(jsonStr)
+            val conn = URL(GITHUB_API).openConnection().apply {
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "SkyGlassTV-App")
+                connectTimeout = 10_000
+                readTimeout = 10_000
+            }
+            val json = JSONObject(conn.getInputStream().bufferedReader().readText())
             val latestTag = json.getString("tag_name").removePrefix("v").trim()
             val current = currentVersion.removePrefix("v").trim()
 
-            if (latestTag != current && latestTag > current) {
+            if (latestTag.isNotEmpty() && latestTag != current) {
                 val assets = json.getJSONArray("assets")
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
