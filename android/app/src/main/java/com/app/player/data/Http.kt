@@ -1,10 +1,13 @@
 package com.app.player.data
 
+import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.InetAddress
 import java.net.URL
 import java.net.URLEncoder
+import java.net.UnknownHostException
 
 const val PLAYER_AGENT = "IPTVSmartersPlayer"
 const val BROWSER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -15,18 +18,54 @@ class HttpError(val status: Int, message: String) : IOException(message)
 
 fun enc(v: String): String = URLEncoder.encode(v, "UTF-8").replace("+", "%20")
 
+private fun resolveViaDoh(host: String): String? {
+    val dohUrls = listOf(
+        "https://dns." + "google/resolve?name=$host&type=A",
+        "https://cloudflare-dns." + "com/dns-query?name=$host&type=A"
+    )
+    for (endpoint in dohUrls) {
+        try {
+            val conn = URL(endpoint).openConnection() as HttpURLConnection
+            conn.setRequestProperty("Accept", "application/dns-json")
+            conn.connectTimeout = 6_000
+            conn.readTimeout = 6_000
+            val body = conn.inputStream.use { it.readBytes().decodeToString() }
+            val answers = JSONObject(body).optJSONArray("Answer") ?: continue
+            for (i in 0 until answers.length()) {
+                val ans = answers.getJSONObject(i)
+                if (ans.optInt("type") == 1) {
+                    val ip = ans.optString("data").trim()
+                    if (ip.isNotEmpty()) return ip
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+    return null
+}
+
 fun open(
     url: String, headersFor: (URL) -> Map<String, String> = { emptyMap() }, method: String = "GET", body: String? = null,
 ): InputStream {
+    val cleanUrl = url.trim()
     val agents = listOf(PLAYER_AGENT, BROWSER_AGENT, FFMPEG_AGENT)
-    var lastError: HttpError? = null
+    var lastError: Exception? = null
 
     for (ua in agents) {
         try {
-            return openWithAgent(url, ua, headersFor, method, body)
+            return openWithAgent(cleanUrl, ua, headersFor, method, body)
         } catch (e: HttpError) {
             lastError = e
             if (e.status != 403) throw e
+        } catch (e: UnknownHostException) {
+            lastError = e
+            val parsed = URL(cleanUrl)
+            val resolvedIp = resolveViaDoh(parsed.host) ?: throw e
+            val ipUrl = URL(parsed.protocol, resolvedIp, parsed.port, parsed.file).toString()
+            val extraHeaders: (URL) -> Map<String, String> = { target ->
+                headersFor(target) + mapOf("Host" to parsed.host)
+            }
+            return openWithAgent(ipUrl, ua, extraHeaders, method, body)
         }
     }
     throw lastError ?: IOException("Richiesta fallita")
