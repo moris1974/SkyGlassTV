@@ -10,7 +10,7 @@ import java.io.File
 import java.net.URL
 
 object AutoUpdater {
-    private const val GITHUB_API = "https://github.com"
+    private const val GITHUB_API = "https://api." + "https://github.com"
 
     data class UpdateInfo(val version: String, val apkUrl: String)
 
